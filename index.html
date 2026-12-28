@@ -418,7 +418,9 @@
         // top: the company name (the logo is in the circle)
         '<div class="logo"><div class="brand">' + esc((d.company || "ADLINKCARD").toUpperCase()) + "</div>" +
           // demo client: a small "Sample" tag (gone when the client becomes real)
-          (d.demo ? '<div class="demo">' + (LANG === "ar" ? "عيّنة · ADLINKCARD" : "SAMPLE · ADLINKCARD") + "</div>" : "") + "</div>" +
+          (d.demo ? '<div class="demo">' + (LANG === "ar" ? "عيّنة · ADLINKCARD" : "SAMPLE · ADLINKCARD") + "</div>" : "") +
+          // preview (Access > Preview page): sample details, nothing real
+          (d.preview ? '<div class="demo">' + (LANG === "ar" ? "معاينة · بيانات تجريبية" : "PREVIEW · SAMPLE DATA") + "</div>" : "") + "</div>" +
         '<svg class="wave" viewBox="0 0 330 62" preserveAspectRatio="none"><path d="M0 34 C 90 70, 240 0, 330 30 L330 62 L0 62 Z" fill="' + bg + '"/>' +
         '<path d="M0 40 C 100 72, 230 8, 330 38" fill="none" stroke="' + a + '" stroke-width="2"/></svg>' +
       "</div>" +
@@ -488,6 +490,23 @@
       .catch(function () {
         if (!cached) app.innerHTML = '<div class="body" style="padding-top:40px">' +
           msg("err", "Could not load the card. Check your internet and try again.", "تعذّر تحميل البطاقة. تحقق من الإنترنت وحاول مجدداً.") + "</div>";
+      });
+  }
+
+  /* ---------- preview of a client's design with sample details (?pv=CODE&k=key, from Access) ---------- */
+  var PV = (Q.get("pv") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  function loadPreview() {
+    app.innerHTML = '<div class="body" style="padding-top:60px;text-align:center;opacity:.6">···</div>';
+    fetch(API + "?api=preview&code=" + encodeURIComponent(PV) + "&k=" + encodeURIComponent(KEY))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) renderProfile(d);
+        else app.innerHTML = '<div class="head"><div class="brand">ADLINKCARD</div></div><div class="body">' +
+               msg("err", "This preview link is not valid.", "رابط المعاينة غير صالح.") + FOOT + "</div>";
+      })
+      .catch(function () {
+        app.innerHTML = '<div class="body" style="padding-top:40px">' +
+          msg("err", "Could not load the preview. Check your internet and try again.", "تعذّر تحميل المعاينة. تحقق من الإنترنت وحاول مجدداً.") + "</div>";
       });
   }
 
@@ -568,7 +587,8 @@
     }
   }
 
-  if (/^[A-Z0-9]{2,4}$/.test(BCODE) && /^[a-f0-9]{10}$/.test(KEY)) loadBrandPage();
+  if (/^[A-Z0-9]{2,4}$/.test(PV) && /^[a-f0-9]{10}$/.test(KEY)) loadPreview();
+  else if (/^[A-Z0-9]{2,4}$/.test(BCODE) && /^[a-f0-9]{10}$/.test(KEY)) loadBrandPage();
   else if (/^[a-z0-9]{6}$/.test(CARD) && /^[a-f0-9]{10}$/.test(KEY)) loadBrandPage();      // an individual's own logo & cover
   else if (/^[a-z0-9]{6}$/.test(CARD)) loadProfile();
   else app.innerHTML = '<div class="head"><div class="brand">ADLINKCARD</div><div style="opacity:.85;margin-top:4px">Smart Business Card · Grow Smarter</div></div><div class="body">' +
